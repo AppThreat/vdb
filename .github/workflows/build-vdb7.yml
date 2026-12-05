@@ -91,14 +91,12 @@ jobs:
         with:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
+          # Every NVD year is checked out, whatever NVD_START_YEAR is: the
+          # build stores NVD records from the start year on, but reads the
+          # older years for NVD's Rejected and disputed judgements, so the
+          # other sources' copies of those CVEs are removed in every flavor.
           vuln-list-sparse-checkout: |
-            nvd/2020
-            nvd/2021
-            nvd/2022
-            nvd/2023
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -128,8 +126,7 @@ jobs:
   #   vdb db refresh full --image ghcr.io/appthreat/vdb7-app-extended:v7.0.x-xz
   # while the shard store path stays reserved for the splitter's per-type
   # shards. Feed difference vs vdb7-app-only: extended adds
-  # --include-metadata; 10y widens NVD_START_YEAR to 2016 (hence the wider
-  # sparse checkout).
+  # --include-metadata; 10y widens NVD_START_YEAR to 2016.
   app_extended_builder:
     runs-on: ubuntu-latest
     permissions:
@@ -144,13 +141,7 @@ jobs:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
           vuln-list-sparse-checkout: |
-            nvd/2020
-            nvd/2021
-            nvd/2022
-            nvd/2023
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -193,9 +184,7 @@ jobs:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
           vuln-list-sparse-checkout: |
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -230,9 +219,7 @@ jobs:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
           vuln-list-sparse-checkout: |
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -275,17 +262,7 @@ jobs:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
           vuln-list-sparse-checkout: |
-            nvd/2016
-            nvd/2017
-            nvd/2018
-            nvd/2019
-            nvd/2020
-            nvd/2021
-            nvd/2022
-            nvd/2023
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -320,17 +297,7 @@ jobs:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
           vuln-list-sparse-checkout: |
-            nvd/2016
-            nvd/2017
-            nvd/2018
-            nvd/2019
-            nvd/2020
-            nvd/2021
-            nvd/2022
-            nvd/2023
-            nvd/2024
-            nvd/2025
-            nvd/2026
+            nvd
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
