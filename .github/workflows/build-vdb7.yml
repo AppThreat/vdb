@@ -21,6 +21,12 @@ jobs:
     permissions:
       contents: write
       packages: write
+    # shard_builder splits this very database, so it takes the id and the
+    # library commit from here. run_attempt grows when only the failed jobs
+    # are run again, and master can move while the build runs.
+    outputs:
+      build-id: ${{ steps.source.outputs.build-id }}
+      vulnerability-db-sha: ${{ steps.source.outputs.vulnerability-db-sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -29,6 +35,16 @@ jobs:
         with:
           vulnerability-db-ref: ${{ env.VDB_REF }}
           vuln-list-path: vuln-list
+      - name: Record what is being built
+        id: source
+        shell: bash
+        env:
+          BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          SHA="$(git -C vulnerability-db rev-parse HEAD)"
+          echo "build-id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+          echo "vulnerability-db-sha=$SHA" >> "$GITHUB_OUTPUT"
       # run-trim defaults to true, so free_disk_space.sh runs here to recover
       # ~28 GB before the multi-GB vdb7 build and artifact packaging.
       - uses: ./.github/actions/setup-vdb-build-tools
@@ -44,18 +60,68 @@ jobs:
           upload-to-hf: "false"
           nvd-start-year: "2020"
           github-page-count: "10"
-          build-id: ${{ github.run_id }}-${{ github.run_attempt }}
+          build-id: ${{ steps.source.outputs.build-id }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+  # Splits the database that full_builder published. The two were one job
+  # until it took 356 of the 360 minutes a hosted runner allows, about half of
+  # them for each part. Apart, a failed split can also be run again without
+  # another build.
+  shard_builder:
+    needs: full_builder
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Not checkout-vdb-dependencies: it always fetches vuln-list, which the
+      # split does not read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: AppThreat/vulnerability-db
+          path: vulnerability-db
+          ref: ${{ needs.full_builder.outputs.vulnerability-db-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-vdb-build-tools
+        with:
+          install-hf-cli: "false"
+      # Both encodings are needed: the split publishes the full manifests
+      # again with the sibling index, and oras reads the layers from disk.
+      - name: Fetch the full database
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USERNAME: ${{ github.actor }}
+          BUILD_ID: ${{ needs.full_builder.outputs.build-id }}
+        run: |
+          set -euo pipefail
+          echo "$GITHUB_TOKEN" | oras login ghcr.io -u "$GITHUB_USERNAME" --password-stdin
+          mkdir -p vdb_data
+          for ENC in xz zst; do
+            oras pull "ghcr.io/appthreat/vdb7-full:${VDB_VERSION_TAG}-${ENC}" -o vdb_data
+            # A newer build may have moved the tag. Its shards are not ours
+            # to publish, and ours must not replace them.
+            python .github/scripts/vdb7_meta.py check-build-id \
+              vdb_data/vdb.meta "$BUILD_ID" --label "full artifact ($ENC)"
+          done
+          zstd -d vdb_data/data.vdb7.zst vdb_data/data.index.vdb7.zst
+          # The canonical form that build-and-upload-vdb7 leaves on disk.
+          python .github/scripts/vdb7_meta.py stamp vdb_data/vdb.meta \
+            --compression none --siblings full
+          ls -lh vdb_data
+          df -h .
       - name: Split and upload shards
         uses: ./.github/actions/split-and-upload-vdb7
         with:
           source-db: vdb_data/data.vdb7
           source-index: vdb_data/data.index.vdb7
           version-tag: ${{ env.VDB_VERSION_TAG }}
-          build-id: ${{ github.run_id }}-${{ github.run_attempt }}
+          build-id: ${{ needs.full_builder.outputs.build-id }}
         # The action logs in to GHCR with these. A composite action does not
         # inherit the job's env, so without this block `oras login` runs
         # under `set -u` with both names unset and the shard publish dies
@@ -66,11 +132,11 @@ jobs:
           GITHUB_USERNAME: ${{ github.actor }}
         # No continue-on-error here. It masked run 31997633626 as green while
         # every shard failed to publish, and it cannot protect anything: the
-        # full artifact was already pushed by the previous step, so a red job
+        # full artifact was already pushed by full_builder, so a red job
         # only reports what actually happened.
   # Publishes vdb7-app-ONLY, not vdb7-app. vdb7-app is owned by the
   # splitter above: "app" is one of shard_split's group shards
-  # (vdb/lib/shard_split.py, group_shards), so full_builder pushes
+  # (vdb/lib/shard_split.py, group_shards), so shard_builder pushes
   # ghcr.io/appthreat/vdb7-app:<tag> as a completeness=partial slice of the
   # full database. This job builds something different — a standalone
   # app-scope database from an app-only ingest — and publishing it to the
@@ -332,7 +398,7 @@ jobs:
   # back against the 6-hour job limit. Like the app variants they publish as
   # completeness=full and install with
   #   vdb db refresh full --image ghcr.io/appthreat/vdb7-full-10y:v7.0.x-xz
-  # The shard split stays with full_builder: these images are complete
+  # The shard split stays with shard_builder: these images are complete
   # databases, not sources for the shard store.
   full_variant_builder:
     runs-on: ubuntu-latest
