@@ -1,0 +1,21 @@
+.github/workflows/build-vdb7.yml
+  s_d9484b000d276e::t_e56fd944fff868 24-29,38-47,63,68-117,124,135,139,401
+README.md
+  s_d9484b000d276e::t_92dc55dd1652d3 81-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc794ef08e9d510111a10f5f0fb829a8c3203340",
+  "prompts": {},
+  "sessions": {
+    "s_d9484b000d276e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0f0680a-0f29-43a1-9d7d-1ef4caf423c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
