@@ -78,8 +78,9 @@ vdb db refresh full --image ghcr.io/appthreat/vdb7-app-10y-extended:v7.0.x-xz
 
 **Shards** (`completeness=partial`) — for the shard store only, placed with
 `vdb db refresh <shard>`: `vdb7-deb`, `vdb7-rpm`, `vdb7-apk`, `vdb7-app`,
-`vdb7-cpe` and one per purl type, all emitted by the `full_builder` job's
-splitter. `vdb db refresh full` rejects them by design.
+`vdb7-cpe` and one per purl type, all emitted by the `shard_builder` job,
+which splits the database that `full_builder` published. `vdb db refresh full`
+rejects them by design.
 
 `vdb7-app` and `vdb7-app-only` are therefore different artifacts: the first is
 a slice of the full database, the second a database built from an app-only
