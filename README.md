@@ -7,6 +7,7 @@ Pre-built databases:
 - NVD_START_YEAR: 2020 or 2016 (10y db)
 - GITHUB_PAGE_COUNT: 10, 20 (10y db), or 30 (app only db)
 - The v7.0.x full database (and the shards split from it) also carries Bottlerocket (BRSA) and Oracle Linux (ELSA) advisories. Every v7.0.x database carries Seal Security advisories for Seal-rebuilt packages; the app-only variants carry only the application ecosystems (PyPI, npm, Maven, Go, RubyGems) of that feed
+- The v7.0.x databases also carry the published security advisories of the repositories in the default of `GITHUB_ADVISORY_REPOSITORIES` in vulnerability-db (cdxgen/cdxgen and its sister projects, opencontainers/runc, containerd/containerd and moby/moby), including those GitHub has not copied into its global advisory database. A repository that cannot be read is reported as a warning in the build log, and the build carries on without it
 
 ## Manual download
 
