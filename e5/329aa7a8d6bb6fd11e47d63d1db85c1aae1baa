@@ -1,0 +1,27 @@
+.github/workflows/sync-vdb67-hf-from-oras.yml
+  s_af42c3674735b4::t_0cbdbe2a046f53 21-22
+.github/workflows/build-vdb67-distros.yml
+  s_af42c3674735b4::t_53f5ff14c92af3 31-44
+.github/workflows/build-vdb67.yml
+  s_af42c3674735b4::t_53f5ff14c92af3 238-240
+.github/workflows/build-vdb65.yml
+  s_af42c3674735b4::t_53f5ff14c92af3 156-158
+README.md
+  s_af42c3674735b4::t_0cbdbe2a046f53 14-20,105-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e5329aa7a8d6bb6fd11e47d63d1db85c1aae1baa",
+  "prompts": {},
+  "sessions": {
+    "s_af42c3674735b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8acec04-9b63-4fb4-b122-b4cb184561b9",
+        "model": "unknown"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
