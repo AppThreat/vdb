@@ -16,7 +16,59 @@ env:
   VDB_SQLITE_JOURNAL_MODE: "off"
   HF_XET_HIGH_PERFORMANCE: 1
 jobs:
+  # Reads the GitHub repositories that Packagist advisories link to, once for
+  # all builders. That takes about 500 requests, and GITHUB_TOKEN has 1,000 an
+  # hour for all jobs of this repository. The builders run without the file
+  # when this job fails. They then read the repositories themselves until the
+  # library's reserve of the rate limit is reached.
+  linked_repositories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Not checkout-vdb-dependencies: it always fetches vuln-list, which this
+      # build does not read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: AppThreat/vulnerability-db
+          path: vulnerability-db
+          ref: ${{ env.VDB_REF }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-vdb-build-tools
+        with:
+          install-hf-cli: "false"
+          run-trim: "false"
+      # The database of this build is thrown away.
+      - name: Read the linked repositories
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
+        run: |
+          set -euo pipefail
+          export VDB_HOME="$RUNNER_TEMP/vdb_data"
+          export VDB_CACHE="$RUNNER_TEMP/vdb_cache"
+          mkdir -p "$VDB_HOME" "$VDB_CACHE"
+          python vulnerability-db/vdb/cli.py --cache --only-packagist --no-split
+          ls -lh linked-repositories.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: linked-repositories
+          path: linked-repositories.json
+          if-no-files-found: error
+          # The library ignores the file after a day.
+          retention-days: 1
+          # Running all jobs again writes the artifact a second time.
+          overwrite: true
   full_builder:
+    # A failed linked_repositories only costs the file, not the build.
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,6 +102,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload full db
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -65,12 +122,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   # Splits the database that full_builder published. The two were one job
   # until it took 356 of the 360 minutes a hosted runner allows, about half of
   # them for each part. Apart, a failed split can also be run again without
   # another build.
   shard_builder:
     needs: full_builder
+    # Without a condition GitHub skips this job when linked_repositories failed,
+    # because a failure counts for the whole chain of jobs.
+    if: ${{ !cancelled() && needs.full_builder.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -145,6 +206,8 @@ jobs:
   # They are separate repos now: vdb7-app = shard-store member,
   # vdb7-app-only = complete database, installable as the main DB.
   app_only_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -166,6 +229,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload app-only db
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -183,6 +251,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   # The extended and 10y variants mirror the 6.7.x line (vdbxz-app-extended,
   # vdbxz-app-10y, vdbxz-app-10y-extended) on the v7 format and naming:
   # vdb7-app-extended (2020+, metadata tables pre-populated), vdb7-app-10y
@@ -194,6 +263,8 @@ jobs:
   # shards. Feed difference vs vdb7-app-only: extended adds
   # --include-metadata; 10y widens NVD_START_YEAR to 2016.
   app_extended_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -211,6 +282,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload extended app db - 2020
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -229,6 +305,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   # The 2y variants mirror vdbxz-app-2y and vdbxz-app-2y-extended from the
   # 6.7.x line: app ecosystems with NVD from 2024 onward, the smallest
   # complete databases, meant for CI runs where download time matters more
@@ -237,6 +314,8 @@ jobs:
   #   vdb db refresh full --image ghcr.io/appthreat/vdb7-app-2y:v7.0.x-xz
   # The page count matches the 6.7.x 2y jobs.
   app_2y_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -254,6 +333,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload app db - 2024
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -271,7 +355,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   app_2y_extended_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -289,6 +376,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload extended app db - 2024
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -307,6 +399,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   # One database per job, one runner each. These were a single job running
   # both builds back to back, which serialized two 2016+ app ingests behind
   # GitHub's 6-hour job limit — and the v7 full build alone took 2h37m. A
@@ -315,6 +408,8 @@ jobs:
   # warns about. Nothing is shared between the two, so the only cost of
   # separating them is a second checkout.
   app_10y_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -332,6 +427,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload app db - 2016
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -349,7 +449,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   app_10y_extended_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -367,6 +470,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload extended app db - 2016
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -385,6 +493,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
   # The app+OS variants of vdb7-full: the same ingest as full_builder (every
   # OS feed, CPE data, the SUSE and openSUSE OSV feeds) with a different NVD
   # window or the metadata tables. They complete the flavor grid, so a
@@ -401,6 +510,8 @@ jobs:
   # The shard split stays with shard_builder: these images are complete
   # databases, not sources for the shard store.
   full_variant_builder:
+    needs: linked_repositories
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -440,6 +551,11 @@ jobs:
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
+      - name: Fetch the linked repositories
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linked-repositories
       - name: Build and upload ${{ matrix.name }} db
         uses: ./.github/actions/build-and-upload-vdb7
         with:
@@ -457,3 +573,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.actor }}
           PYTHONPATH: vulnerability-db
+          VDB_LINKED_REPOSITORIES_FILE: linked-repositories.json
