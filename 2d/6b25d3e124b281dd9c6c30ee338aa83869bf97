@@ -1,0 +1,19 @@
+.github/workflows/build-vdb7.yml
+  s_fda652cab664a2::t_df204bd3b2db4b 19-67,69-71,105-109,125,132-134,209-210,232-236,254,266-267,285-289,308,317-318,336-340,358,360-361,379-383,402,411-412,430-434,452,454-455,473-477,496,513-514,554-558,576
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2d6b25d3e124b281dd9c6c30ee338aa83869bf97",
+  "prompts": {},
+  "sessions": {
+    "s_fda652cab664a2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "sess_7326ecce-5515-4ecb-b465-6ddab7e5d5cf",
+        "model": "GLM-5.4"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
