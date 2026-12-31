@@ -11,6 +11,13 @@ Pre-built databases:
 
 ## Manual download
 
+The v6 databases that include OS packages (`vdbxz`, `vdbxz-extended`, `vdbxz-10y`,
+`vdbxz-10y-extended`, `vdbxz-ubuntu` and their `vdbzst` counterparts) are no
+longer updated. The published images can still be pulled, but their data stays
+as it was at the last build. For current OS data, use the VDB 7 images described
+below, such as `vdb7-full` or `vdb7-full-10y`. The app-only v6 databases and the
+other distro databases are still built.
+
 To download this database manually, use the [ORAS cli](https://oras.land/cli/)
 
 ```bash
@@ -95,8 +102,9 @@ Hugging Face dataset by `sync-vdb7-hf-from-oras.yml` under `v7-<name>/`;
 `full`, `deb`, `rpm`, `apk` and the two `app-10y` variants are mirrored
 compressed only, the rest also as raw `.vdb7`.
 
-The 6.7.x line additionally publishes OS-inclusive `-extended` / `-10y`
-images. Those have no v7 equivalent yet.
+The OS-inclusive `-extended` and `-10y` images of the 6.7.x line are no longer
+built. Their v7 equivalents are `vdb7-full-extended`, `vdb7-full-10y` and
+`vdb7-full-10y-extended`.
 
 ### Workflow scripts
 

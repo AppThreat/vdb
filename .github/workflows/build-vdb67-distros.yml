@@ -28,18 +28,20 @@ jobs:
             vuln-list-sparse-checkout: |
               alpine
               alpine-unfixed
-          - name: ubuntu
-            image-xz-repo: appthreat/vdbxz-ubuntu
-            image-zst-repo: appthreat/vdbzst-ubuntu
-            hf-path-prefix: ubuntu
-            vuln-list-sparse-checkout: |
-              ubuntu/2020
-              ubuntu/2021
-              ubuntu/2022
-              ubuntu/2023
-              ubuntu/2024
-              ubuntu/2025
-              ubuntu/2026
+          # Disabled: the final VACUUM of the ubuntu database needs more disk space
+          # than a hosted runner has. Uncomment the entry to build it again.
+          # - name: ubuntu
+          #   image-xz-repo: appthreat/vdbxz-ubuntu
+          #   image-zst-repo: appthreat/vdbzst-ubuntu
+          #   hf-path-prefix: ubuntu
+          #   vuln-list-sparse-checkout: |
+          #     ubuntu/2020
+          #     ubuntu/2021
+          #     ubuntu/2022
+          #     ubuntu/2023
+          #     ubuntu/2024
+          #     ubuntu/2025
+          #     ubuntu/2026
           - name: debian
             image-xz-repo: appthreat/vdbxz-debian
             image-zst-repo: appthreat/vdbzst-debian
