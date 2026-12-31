@@ -235,6 +235,9 @@ jobs:
           PYTHONPATH: vulnerability-db
         continue-on-error: true
   os_builder:
+    # Disabled: the app+OS builds do not fit in the 6-hour job limit on the
+    # self-hosted runners. Remove this condition to build them again.
+    if: false
     runs-on: [self-hosted-ubuntu, linux]
     strategy:
       fail-fast: false

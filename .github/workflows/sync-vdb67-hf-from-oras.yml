@@ -18,6 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The app+OS and ubuntu images are not listed because build-vdb67.yml and
+          # build-vdb67-distros.yml no longer build them.
           - image_xz_repo: appthreat/vdbxz-app-2y
             image_zst_repo: appthreat/vdbzst-app-2y
             hf_path_prefix: app-2y
@@ -42,30 +44,10 @@ jobs:
             image_zst_repo: appthreat/vdbzst-app-10y-extended
             hf_path_prefix: app-10y-extended
             upload_raw_vdb6: true
-          - image_xz_repo: appthreat/vdbxz
-            image_zst_repo: appthreat/vdbzst
-            hf_path_prefix: app-os
-            upload_raw_vdb6: false
-          - image_xz_repo: appthreat/vdbxz-extended
-            image_zst_repo: appthreat/vdbzst-extended
-            hf_path_prefix: app-os-extended
-            upload_raw_vdb6: false
-          - image_xz_repo: appthreat/vdbxz-10y
-            image_zst_repo: appthreat/vdbzst-10y
-            hf_path_prefix: app-os-10y
-            upload_raw_vdb6: false
-          - image_xz_repo: appthreat/vdbxz-10y-extended
-            image_zst_repo: appthreat/vdbzst-10y-extended
-            hf_path_prefix: app-os-10y-extended
-            upload_raw_vdb6: false
           - image_xz_repo: appthreat/vdbxz-alpine
             image_zst_repo: appthreat/vdbzst-alpine
             hf_path_prefix: alpine
             upload_raw_vdb6: true
-          - image_xz_repo: appthreat/vdbxz-ubuntu
-            image_zst_repo: appthreat/vdbzst-ubuntu
-            hf_path_prefix: ubuntu
-            upload_raw_vdb6: false
           - image_xz_repo: appthreat/vdbxz-debian
             image_zst_repo: appthreat/vdbzst-debian
             hf_path_prefix: debian
