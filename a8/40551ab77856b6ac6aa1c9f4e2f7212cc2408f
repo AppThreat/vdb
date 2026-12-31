@@ -1,0 +1,24 @@
+.github/actions/build-and-upload-vdb6/action.yml
+  s_af42c3674735b4::t_0cbdbe2a046f53 129-130
+  s_af42c3674735b4::t_8c7e0c4581397a 69,131,247
+.github/actions/build-and-upload-vdb7/action.yml
+  s_af42c3674735b4::t_aa914bbcda27f3 205-207,213,228,264-267
+.github/actions/split-and-upload-vdb7/action.yml
+  s_af42c3674735b4::t_d286a3967a6f30 153-154,159,168,205-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a840551ab77856b6ac6aa1c9f4e2f7212cc2408f",
+  "prompts": {},
+  "sessions": {
+    "s_af42c3674735b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8acec04-9b63-4fb4-b122-b4cb184561b9",
+        "model": "unknown"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
