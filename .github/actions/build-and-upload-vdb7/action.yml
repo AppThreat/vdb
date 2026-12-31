@@ -202,18 +202,19 @@ runs:
         XZ_REPO="ghcr.io/appthreat/vdb7-${SHARD_NAME}"
         ZST_REPO="ghcr.io/appthreat/vdb7-${SHARD_NAME}"
 
+        # Every push names all its tags. A separate `oras tag` first looks the
+        # new manifest up by tag, and GHCR may not serve it yet.
+        #
         # ── Push xz artifact ─────────────────────────────────────────
         # Patch meta for xz. siblings.available stays empty until the
         # finalization step after every push (stamp with no --siblings).
         "${{ inputs.python-executable }}" "$META_TOOL" stamp vdb.meta --compression xz
 
-        oras push "${XZ_REPO}:${VERSION_TAG}-xz" \
+        oras push "${XZ_REPO}:${VERSION_TAG}-xz,v7-xz,latest-xz" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb7.tar.xz:application/vnd.appthreat.vdb.layer.v1+tar \
           ./data.index.vdb7.tar.xz:application/vnd.appthreat.vdb.layer.v1+tar
-
-        oras tag "${XZ_REPO}:${VERSION_TAG}-xz" "v7-xz" "latest-xz"
 
         if [[ "${{ inputs.upload-to-hf }}" == "true" ]]; then
           hf upload --quiet --repo-type dataset --delete "${{ inputs.hf-path-prefix }}/*.tar.xz" "${{ inputs.hf-repo }}" ./data.vdb7.tar.xz "${{ inputs.hf-path-prefix }}/data.vdb7.tar.xz"
@@ -224,13 +225,11 @@ runs:
         # Patch meta for zst
         "${{ inputs.python-executable }}" "$META_TOOL" stamp vdb.meta --compression zst
 
-        oras push "${ZST_REPO}:${VERSION_TAG}-zst" \
+        oras push "${ZST_REPO}:${VERSION_TAG}-zst,v7-zst,latest-zst" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb7.zst:application/vnd.appthreat.vdb.layer.v1+zst \
           ./data.index.vdb7.zst:application/vnd.appthreat.vdb.layer.v1+zst
-
-        oras tag "${ZST_REPO}:${VERSION_TAG}-zst" "v7-zst" "latest-zst"
 
         if [[ "${{ inputs.upload-to-hf }}" == "true" ]]; then
           hf upload --quiet --repo-type dataset --delete "${{ inputs.hf-path-prefix }}/*.zst" "${{ inputs.hf-repo }}" ./data.vdb7.zst "${{ inputs.hf-path-prefix }}/data.vdb7.zst"
@@ -262,15 +261,14 @@ runs:
           fi
           "${{ inputs.python-executable }}" "$META_TOOL" stamp vdb.meta \
             --compression "$ENC" --siblings "$SHARD_NAME"
-          oras push "ghcr.io/appthreat/vdb7-${SHARD_NAME}:${VERSION_TAG}-${ENC}" \
+          # The floating tags move too: this push mints a new digest, and
+          # they would otherwise keep resolving to the earlier manifest
+          # carrying siblings.available = [].
+          oras push "ghcr.io/appthreat/vdb7-${SHARD_NAME}:${VERSION_TAG}-${ENC},v7-${ENC},latest-${ENC}" \
             --artifact-type application/vnd.oras.config.v1+json \
             ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
             "./data.vdb7.${LAYER_EXT}:application/vnd.appthreat.vdb.layer.v1+${MEDIA_SUFFIX}" \
             "./data.index.vdb7.${LAYER_EXT}:application/vnd.appthreat.vdb.layer.v1+${MEDIA_SUFFIX}"
-          # Re-point the floating tags at the finalized manifest: the push
-          # above minted a new digest, and v7-*/latest-* still resolve to
-          # the earlier manifest carrying siblings.available = [].
-          oras tag "ghcr.io/appthreat/vdb7-${SHARD_NAME}:${VERSION_TAG}-${ENC}" "v7-${ENC}" "latest-${ENC}"
         done
 
         # Restore the on-disk meta to the canonical uncompressed form. The
