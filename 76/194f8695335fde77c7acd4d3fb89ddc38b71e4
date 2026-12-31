@@ -1,0 +1,31 @@
+.github/workflows/sync-vdb67-hf-from-oras.yml
+  s_af42c3674735b4::t_3e324653f66590 127,143
+.github/actions/build-and-upload-vdb7/action.yml
+  s_af42c3674735b4::t_3e324653f66590 94-97,217,232,271
+contrib/oras_retry.sh
+  s_af42c3674735b4::t_3e324653f66590 1-40
+.github/actions/build-and-upload-vdb6/action.yml
+  s_af42c3674735b4::t_3e324653f66590 73-76,135,251
+.github/workflows/sync-vdb7-hf-from-oras.yml
+  s_af42c3674735b4::t_3e324653f66590 30-34,49,162,182
+.github/workflows/build-vdb7.yml
+  s_af42c3674735b4::t_3e324653f66590 106
+.github/actions/split-and-upload-vdb7/action.yml
+  s_af42c3674735b4::t_3e324653f66590 53-56,163,172,213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "76194f8695335fde77c7acd4d3fb89ddc38b71e4",
+  "prompts": {},
+  "sessions": {
+    "s_af42c3674735b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8acec04-9b63-4fb4-b122-b4cb184561b9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
