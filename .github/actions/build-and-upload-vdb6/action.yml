@@ -70,6 +70,10 @@ runs:
       run: |
         set -euo pipefail
 
+        # Resolved to an absolute path because this step changes directory.
+        ORAS_RETRY="$(cd "$GITHUB_ACTION_PATH/../../../contrib" && pwd)/oras_retry.sh"
+        oras_retry() { bash "$ORAS_RETRY" "$@"; }
+
         export VDB_HOME=vdb_data
         export VDB_CACHE=vdb_cache
         export NVD_START_YEAR="${{ inputs.nvd-start-year }}"
@@ -128,7 +132,7 @@ runs:
 
         # All tags go in the push itself. A separate `oras tag` first looks the
         # new manifest up by tag, and GHCR may not serve it yet.
-        oras push "ghcr.io/${{ inputs.image-xz-repo }}:${{ inputs.version-tag }}${STABLE_TAG:+,$STABLE_TAG}" \
+        oras_retry push "ghcr.io/${{ inputs.image-xz-repo }}:${{ inputs.version-tag }}${STABLE_TAG:+,$STABLE_TAG}" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb6.tar.xz:application/vnd.appthreat.vdb.layer.v1+tar \
@@ -244,7 +248,7 @@ runs:
             --use-case "$SIZE_USE_CASE"
         fi
 
-        oras push "ghcr.io/${{ inputs.image-zst-repo }}:${{ inputs.version-tag }}${STABLE_TAG:+,$STABLE_TAG}" \
+        oras_retry push "ghcr.io/${{ inputs.image-zst-repo }}:${{ inputs.version-tag }}${STABLE_TAG:+,$STABLE_TAG}" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb6.zst:application/vnd.appthreat.vdb.layer.v1+zst \

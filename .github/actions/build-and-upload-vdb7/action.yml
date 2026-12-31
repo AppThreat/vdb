@@ -91,6 +91,10 @@ runs:
       run: |
         set -euo pipefail
 
+        # Resolved to an absolute path because this step changes directory.
+        ORAS_RETRY="$(cd "$GITHUB_ACTION_PATH/../../../contrib" && pwd)/oras_retry.sh"
+        oras_retry() { bash "$ORAS_RETRY" "$@"; }
+
         # Shared manifest helper, resolved to an absolute path NOW: this
         # step cds into vdb_data later, and the sibling-index loop would
         # otherwise need a relative path that changes under it. See the
@@ -210,7 +214,7 @@ runs:
         # finalization step after every push (stamp with no --siblings).
         "${{ inputs.python-executable }}" "$META_TOOL" stamp vdb.meta --compression xz
 
-        oras push "${XZ_REPO}:${VERSION_TAG}-xz,v7-xz,latest-xz" \
+        oras_retry push "${XZ_REPO}:${VERSION_TAG}-xz,v7-xz,latest-xz" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb7.tar.xz:application/vnd.appthreat.vdb.layer.v1+tar \
@@ -225,7 +229,7 @@ runs:
         # Patch meta for zst
         "${{ inputs.python-executable }}" "$META_TOOL" stamp vdb.meta --compression zst
 
-        oras push "${ZST_REPO}:${VERSION_TAG}-zst,v7-zst,latest-zst" \
+        oras_retry push "${ZST_REPO}:${VERSION_TAG}-zst,v7-zst,latest-zst" \
           --artifact-type application/vnd.oras.config.v1+json \
           ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
           ./data.vdb7.zst:application/vnd.appthreat.vdb.layer.v1+zst \
@@ -264,7 +268,7 @@ runs:
           # The floating tags move too: this push mints a new digest, and
           # they would otherwise keep resolving to the earlier manifest
           # carrying siblings.available = [].
-          oras push "ghcr.io/appthreat/vdb7-${SHARD_NAME}:${VERSION_TAG}-${ENC},v7-${ENC},latest-${ENC}" \
+          oras_retry push "ghcr.io/appthreat/vdb7-${SHARD_NAME}:${VERSION_TAG}-${ENC},v7-${ENC},latest-${ENC}" \
             --artifact-type application/vnd.oras.config.v1+json \
             ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
             "./data.vdb7.${LAYER_EXT}:application/vnd.appthreat.vdb.layer.v1+${MEDIA_SUFFIX}" \

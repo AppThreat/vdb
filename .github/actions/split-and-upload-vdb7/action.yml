@@ -50,6 +50,10 @@ runs:
       run: |
         set -euo pipefail
 
+        # Resolved to an absolute path because this step changes directory.
+        ORAS_RETRY="$(cd "$GITHUB_ACTION_PATH/../../../contrib" && pwd)/oras_retry.sh"
+        oras_retry() { bash "$ORAS_RETRY" "$@"; }
+
         # Helper for the JSON steps (meta stamping, build_id preflight,
         # gate triage), shared with build-and-upload-vdb7 and therefore
         # kept in .github/scripts. Inline `python -c` blocks cannot work
@@ -156,7 +160,7 @@ runs:
 
           # xz artifact
           "$PYTHON" "$META_TOOL" stamp "$SHARD_DIR/vdb.meta" --compression xz
-          (cd "$SHARD_DIR" && oras push "${REPO}:${VERSION_TAG}-xz,v7-xz,latest-xz" \
+          (cd "$SHARD_DIR" && oras_retry push "${REPO}:${VERSION_TAG}-xz,v7-xz,latest-xz" \
             --artifact-type application/vnd.oras.config.v1+json \
             ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
             ./data.vdb7.tar.xz:application/vnd.appthreat.vdb.layer.v1+tar \
@@ -165,7 +169,7 @@ runs:
           # zst artifact
           if (( PUSH_OK )); then
             "$PYTHON" "$META_TOOL" stamp "$SHARD_DIR/vdb.meta" --compression zst
-            (cd "$SHARD_DIR" && oras push "${REPO}:${VERSION_TAG}-zst,v7-zst,latest-zst" \
+            (cd "$SHARD_DIR" && oras_retry push "${REPO}:${VERSION_TAG}-zst,v7-zst,latest-zst" \
               --artifact-type application/vnd.oras.config.v1+json \
               ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
               ./data.vdb7.zst:application/vnd.appthreat.vdb.layer.v1+zst \
@@ -206,7 +210,7 @@ runs:
           # would otherwise keep resolving to a manifest whose
           # siblings.available is []. Most clients pull a floating tag, so the
           # sibling index would be invisible to the consumers it exists for.
-          (cd "$dir" && oras push "${repo}:${VERSION_TAG}-${suffix},v7-${suffix},latest-${suffix}" \
+          (cd "$dir" && oras_retry push "${repo}:${VERSION_TAG}-${suffix},v7-${suffix},latest-${suffix}" \
             --artifact-type application/vnd.oras.config.v1+json \
             ./vdb.meta:application/vnd.appthreat.vdb.config.v1+json \
             "./data.vdb7.${layer_ext}:application/vnd.appthreat.vdb.layer.v1+${media_suffix}" \

@@ -103,7 +103,7 @@ jobs:
           echo "$GITHUB_TOKEN" | oras login ghcr.io -u "$GITHUB_USERNAME" --password-stdin
           mkdir -p vdb_data
           for ENC in xz zst; do
-            oras pull "ghcr.io/appthreat/vdb7-full:${VDB_VERSION_TAG}-${ENC}" -o vdb_data
+            bash contrib/oras_retry.sh pull "ghcr.io/appthreat/vdb7-full:${VDB_VERSION_TAG}-${ENC}" -o vdb_data
             # A newer build may have moved the tag. Its shards are not ours
             # to publish, and ours must not replace them.
             python .github/scripts/vdb7_meta.py check-build-id \

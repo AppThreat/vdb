@@ -124,7 +124,7 @@ jobs:
           # uploads, so the stale-file pruning the old calls requested
           # never ran.
           echo "=== Syncing $HF_PATH_PREFIX tar.xz artifacts ==="
-          oras pull "ghcr.io/$IMAGE_XZ_REPO:$VDB_VERSION_TAG" -o "$xz_dir"
+          bash contrib/oras_retry.sh pull "ghcr.io/$IMAGE_XZ_REPO:$VDB_VERSION_TAG" -o "$xz_dir"
           for file in vdb.meta data.vdb6.tar.xz data.index.vdb6.tar.xz; do
             if [[ ! -f "$xz_dir/$file" ]]; then
               echo "Missing expected ORAS artifact: $xz_dir/$file" >&2
@@ -140,7 +140,7 @@ jobs:
           df -h /tmp
 
           echo "=== Syncing $HF_PATH_PREFIX zst artifacts ==="
-          oras pull "ghcr.io/$IMAGE_ZST_REPO:$VDB_VERSION_TAG" -o "$zst_dir"
+          bash contrib/oras_retry.sh pull "ghcr.io/$IMAGE_ZST_REPO:$VDB_VERSION_TAG" -o "$zst_dir"
           for file in data.vdb6.zst data.index.vdb6.zst; do
             if [[ ! -f "$zst_dir/$file" ]]; then
               echo "Missing expected ORAS artifact: $zst_dir/$file" >&2
