@@ -29,6 +29,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -58,6 +59,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - name: Build and upload extended app db - 2024
         uses: ./.github/actions/build-and-upload-vdb6
         with:
@@ -99,6 +101,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -132,6 +135,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - name: Build and upload extended app db - 2020
         uses: ./.github/actions/build-and-upload-vdb6
         with:
@@ -177,6 +181,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
           install-hf-cli: "false"
@@ -214,6 +219,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
       - name: Build and upload extended app db - 2016
         uses: ./.github/actions/build-and-upload-vdb6
         with:
