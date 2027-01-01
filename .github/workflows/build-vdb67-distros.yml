@@ -42,6 +42,7 @@ jobs:
           #     ubuntu/2024
           #     ubuntu/2025
           #     ubuntu/2026
+          #     ubuntu/2027
           - name: debian
             image-xz-repo: appthreat/vdbxz-debian
             image-zst-repo: appthreat/vdbzst-debian
@@ -60,6 +61,7 @@ jobs:
               redhat/2024
               redhat/2025
               redhat/2026
+              redhat/2027
           - name: alma
             image-xz-repo: appthreat/vdbxz-alma
             image-zst-repo: appthreat/vdbzst-alma

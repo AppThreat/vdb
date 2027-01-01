@@ -32,6 +32,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
 
       - uses: ./.github/actions/setup-vdb-build-tools
         with:
@@ -73,6 +74,7 @@ jobs:
             nvd/2024
             nvd/2025
             nvd/2026
+            nvd/2027
 
       - name: Build and upload db - 2016
         uses: ./.github/actions/build-and-upload-vdb5
