@@ -1,0 +1,27 @@
+.github/workflows/build-app-only.yml
+  s_1bab5938ab1c9c::t_5fc8d73cc045ce 35,77
+.github/workflows/build-vdb62.yml
+  s_1bab5938ab1c9c::t_ded4124fca22ae 35,82,133
+.github/workflows/build-vdb65.yml
+  s_1bab5938ab1c9c::t_d6989f3d634b7f 35,82,133
+.github/workflows/build-vdb67-distros.yml
+  s_1bab5938ab1c9c::t_a0456bd428ef56 45,64
+.github/workflows/build-vdb67.yml
+  s_1bab5938ab1c9c::t_d289233d5f8087 32,62,104,138,184,222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8846b772d9ca65f5b8d64f2f4959a1ee4033c5c",
+  "prompts": {},
+  "sessions": {
+    "s_1bab5938ab1c9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84320565-0e32-4b97-9625-0805444c156f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
